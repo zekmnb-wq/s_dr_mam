@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>С любовью, маме 💐</title>
 <style>
   /* ===== БАЗОВЫЕ НАСТРОЙКИ ===== */
@@ -14,6 +14,8 @@
     min-height: 100vh;
     overflow-x: hidden;
     color: #4a3b3b;
+    /* Фикс для мобильных браузеров, чтобы фон не обрезался */
+    -webkit-tap-highlight-color: transparent; 
   }
 
   /* ===== ФОНОВЫЕ ЛЕТАЮЩИЕ ЛЕПЕСТКИ ===== */
@@ -23,13 +25,21 @@
     font-size: 1.4rem;
     opacity: 0.7;
     animation: fall linear infinite;
+    -webkit-animation: fall linear infinite; /* Для Safari */
     pointer-events: none;
     z-index: 1;
   }
+  
   @keyframes fall {
     0%   { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
     10%  { opacity: 0.8; }
     100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+  
+  @-webkit-keyframes fall {
+    0%   { -webkit-transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.8; }
+    100% { -webkit-transform: translateY(110vh) rotate(360deg); opacity: 0; }
   }
 
   /* ===== КОНТЕЙНЕР ===== */
@@ -68,7 +78,7 @@
   .card {
     background: rgba(255, 255, 255, 0.75);
     backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px); /* Для Safari */
     border-radius: 28px;
     padding: 48px 36px;
     box-shadow: 0 20px 60px rgba(176, 58, 91, 0.12),
@@ -136,6 +146,8 @@
     box-shadow: 0 10px 30px rgba(176, 58, 91, 0.35);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
     letter-spacing: 0.5px;
+    /* Улучшаем нажатие на телефоне */
+    -webkit-tap-highlight-color: transparent;
   }
   .btn:hover {
     transform: translateY(-3px) scale(1.03);
@@ -220,7 +232,7 @@
 <script>
   /* ===== ФОНОВЫЕ ЛЕТАЮЩИЕ ЛЕПЕСТКИ (медленные, на фоне) ===== */
   const bgSymbols = ['🌸', '💗', '🌷', '💐', '🩷', '✨'];
-  const bgCount = 18;
+  const bgCount = 15; // Чуть уменьшили для мобилок
 
   for (let i = 0; i < bgCount; i++) {
     const el = document.createElement('div');
@@ -228,7 +240,9 @@
     el.textContent = bgSymbols[Math.floor(Math.random() * bgSymbols.length)];
     el.style.left = Math.random() * 100 + 'vw';
     el.style.animationDuration = (8 + Math.random() * 10) + 's';
+    el.style.webkitAnimationDuration = (8 + Math.random() * 10) + 's'; // Для Safari
     el.style.animationDelay = (Math.random() * 10) + 's';
+    el.style.webkitAnimationDelay = (Math.random() * 10) + 's'; // Для Safari
     el.style.fontSize = (1 + Math.random() * 1.2) + 'rem';
     document.body.appendChild(el);
   }
@@ -241,7 +255,7 @@
 
     // 2. Запускаем САЛЮТ из цветов и сердечек по всему экрану
     const burstSymbols = ['❤️', '💖', '💕', '🌸', '🌹', '🌷', '✨', '🎉'];
-    const totalParticles = 60; // Количество элементов, которые упадут
+    const totalParticles = 40; // На телефоне 60 может подтормаживать, 40 - оптимально
 
     for (let i = 0; i < totalParticles; i++) {
       const c = document.createElement('div');
@@ -249,30 +263,48 @@
       
       // Стили для падающих элементов
       c.style.position = 'fixed';
-      c.style.zIndex = '9999'; // Поверх всего текста
-      c.style.pointerEvents = 'none'; // Чтобы не мешали нажимать кнопки
-      c.style.left = Math.random() * 100 + 'vw'; // Случайная позиция по горизонтали
-      c.style.top = '-10vh'; // Начинаем падать сверху экрана
+      c.style.zIndex = '9999'; 
+      c.style.pointerEvents = 'none'; 
       
-      // Случайный размер (от 1.5 до 3.5 rem)
+      // ИСПРАВЛЕНИЕ ДЛЯ ТЕЛЕФОНОВ:
+      // Вместо того чтобы начинать с '-10vh' (за экраном), 
+      // мы начинаем падать прямо с видимой части экрана (от 0 до 100% высоты)
+      // Так они точно будут видны.
+      c.style.top = Math.random() * 100 + 'vh'; 
+      
+      c.style.left = Math.random() * 100 + 'vw'; 
       c.style.fontSize = (1.5 + Math.random() * 2) + 'rem';
       
-      // Настраиваем анимацию падения
-      const fallDuration = 2 + Math.random() * 3; // Длительность падения
-      c.style.animation = `fall ${fallDuration}s linear forwards`;
+      // Настраиваем анимацию падения (падаем вниз на 100vh)
+      const fallDuration = 2 + Math.random() * 3; 
+      c.style.animation = `fall-mobile ${fallDuration}s linear forwards`;
       
-      // Случайная задержка перед началом падения
+      // На случай если Safari не поймет обычный animation, дублируем
+      c.style.webkitAnimation = `fall-mobile ${fallDuration}s linear forwards`;
+
       c.style.animationDelay = (Math.random() * 1.5) + 's';
 
       document.body.appendChild(c);
 
-      // Удаляем элемент из кода после завершения анимации, чтобы не грузить браузер
+      // Удаляем элемент из кода после завершения анимации
       setTimeout(() => {
         c.remove();
-      }, (fallDuration + 1.5) * 1000);
+      }, (fallDuration + 2) * 1000);
     }
   }
 </script>
+
+<!-- Дополнительные стили для анимации салюта на телефонах -->
+<style>
+  @keyframes fall-mobile {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+  }
+  @-webkit-keyframes fall-mobile {
+    0%   { -webkit-transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { -webkit-transform: translateY(100vh) rotate(360deg); opacity: 0; }
+  }
+</style>
 
 </body>
 </html>
